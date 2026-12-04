@@ -662,6 +662,39 @@ video::cue {
 
 .vt-ctrl-btn.vt-speed-btn.vt-speed-active {
     color: var(--vt-accent, #38bdf8);
+
+.vt-volume-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vt-volume-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 70px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--vt-accent, #38bdf8) var(--vt-volume, 100%), rgba(255, 255, 255, 0.35) var(--vt-volume, 100%));
+    cursor: pointer;
+    outline: none;
+}
+
+.vt-volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.vt-volume-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff;
 }
 
 .vt-ctrl-btn.vt-cc-active {

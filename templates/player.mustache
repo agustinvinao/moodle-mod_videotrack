@@ -273,9 +273,12 @@
                     <button class="vt-ctrl-btn vt-play-pause-btn" id="vt-play-pause-btn" title="Play/Pause">
                         <i class="fa fa-play"></i>
                     </button>
-                    <button class="vt-ctrl-btn vt-mute-btn" id="vt-mute-btn" title="Mute/Unmute">
-                        <i class="fa fa-volume-up"></i>
-                    </button>
+                    <div class="vt-volume-group">
+                        <button class="vt-ctrl-btn vt-mute-btn" id="vt-mute-btn" title="Mute/Unmute">
+                            <i class="fa fa-volume-up"></i>
+                        </button>
+                        <input type="range" id="vt-volume-slider" class="vt-volume-slider" min="0" max="1" step="0.05" value="1" title="Volume" aria-label="Volume">
+                    </div>
                 </div>
                 <div class="vt-controls-center">
                     <div class="vt-time-display" id="vt-time-display">0:00 / 0:00</div>
