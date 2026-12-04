@@ -647,6 +647,89 @@ define(['jquery'], function($) {
             };
 
             $(wrapper).on('mousemove touchstart click', wakeControls);
+
+            // Keyboard shortcuts (not while typing in a field, nor with Ctrl/Cmd/Alt):
+            // space/k play-pause · ←/→ and j/l ±15 s · ↑/↓ volume · < > speed · m mute · c subtitles
+            // t theater · f fullscreen · n copy link to this moment · p picture-in-picture
+            var setSpeedAndRemember = function(rate) {
+                applySpeed(rate);
+                try {
+                    window.localStorage.setItem(SPEED_KEY, String(rate));
+                } catch (e) {
+                    // Storage unavailable: the speed still applies to this page.
+                }
+            };
+            var changeVolume = function(delta) {
+                applyVolume(Number(volumeSlider.val()) + delta);
+                try {
+                    window.localStorage.setItem(VOLUME_KEY, String(volumeSlider.val()));
+                } catch (e) {
+                    // Storage unavailable: the level still applies to this page.
+                }
+            };
+            var shortcuts = {
+                ' ': togglePlay,
+                'k': togglePlay,
+                'ArrowLeft': function() {
+                    skipBy(-SKIP_SECONDS);
+                },
+                'j': function() {
+                    skipBy(-SKIP_SECONDS);
+                },
+                'ArrowRight': function() {
+                    skipBy(SKIP_SECONDS);
+                },
+                'l': function() {
+                    skipBy(SKIP_SECONDS);
+                },
+                'ArrowUp': function() {
+                    changeVolume(0.1);
+                },
+                'ArrowDown': function() {
+                    changeVolume(-0.1);
+                },
+                '<': function() {
+                    setSpeedAndRemember(SPEEDS[Math.max(0, SPEEDS.indexOf(currentSpeed) - 1)]);
+                },
+                '>': function() {
+                    setSpeedAndRemember(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(currentSpeed) + 1)]);
+                },
+                'm': toggleMute,
+                'c': function() {
+                    if (ccBtn.length) {
+                        toggleCaptions();
+                    }
+                },
+                't': function() {
+                    setTheater(!$(wrapper).hasClass('vt-is-theater'));
+                },
+                'f': toggleFullscreen,
+                'n': copyTimeLink,
+                'p': togglePictureInPicture
+            };
+            $(document).on('keydown', function(e) {
+                if (e.ctrlKey || e.metaKey || e.altKey || !wrapper) {
+                    return;
+                }
+                var target = e.target;
+                var tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+                var isRange = tag === 'input' && target.type === 'range';
+                if ((tag === 'input' && !isRange) || tag === 'textarea' || tag === 'select' ||
+                        (target && target.isContentEditable)) {
+                    return;
+                }
+                var key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+                if (e.key === '<' || e.key === '>') {
+                    key = e.key;
+                }
+                var action = shortcuts[key];
+                if (!action) {
+                    return;
+                }
+                e.preventDefault();
+                action();
+                wakeControls();
+            });
             if (video) {
                 $(video).on('play', wakeControls);
                 $(video).on('pause', wakeControls);
