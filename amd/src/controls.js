@@ -30,6 +30,7 @@ define(['jquery'], function($) {
             var ccBtn = $('#vt-cc-btn');
             var customCaptions = $('#vt-custom-captions');
             var fullscreenBtn = $('#vt-fullscreen-btn');
+            var copyTimeBtn = $('#vt-copy-time-btn');
             var seekSlider = $('#vt-seek-slider');
             var timeDisplay = $('#vt-time-display');
             var wrapper = $('.vt-player-wrapper')[0];
@@ -302,7 +303,62 @@ define(['jquery'], function($) {
                 }
             };
 
+            // Link to a moment: the button copies "[12:34 · Activity](view.php?id=…&t=754)" (Markdown, e.g. for notes);
+            // opening a URL with t=<seconds> starts the video there (within what the seek bar allows).
+            var getCurrentSeconds = function() {
+                if (isYouTube && window.ytPlayer && typeof window.ytPlayer.getCurrentTime === 'function') {
+                    return Number(window.ytPlayer.getCurrentTime()) || 0;
+                }
+                return video ? video.currentTime : 0;
+            };
+            var copyTimeLink = function() {
+                var seconds = Math.floor(getCurrentSeconds());
+                var url = new URL(window.location.href);
+                url.searchParams.set('t', String(seconds));
+                url.hash = '';
+                var name = $.trim(String(copyTimeBtn.data('activity-name') || '')).replace(/[[\]]/g, '');
+                var label = formatTime(seconds, getPlayerDuration() >= 3600) + (name ? ' · ' + name : '');
+                var text = '[' + label + '](' + url.toString() + ')';
+                var icon = copyTimeBtn.find('i');
+                var flash = function(cls) {
+                    icon.removeClass('fa-link').addClass(cls);
+                    setTimeout(function() {
+                        icon.removeClass(cls).addClass('fa-link');
+                    }, 1500);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(function() {
+                        flash('fa-check');
+                    }, function() {
+                        window.prompt('Copy:', text);
+                    });
+                } else {
+                    window.prompt('Copy:', text);
+                }
+            };
+            var startAt = (function() {
+                var t = parseInt(new URL(window.location.href).searchParams.get('t'), 10);
+                return isNaN(t) || t <= 0 ? 0 : t;
+            })();
+            var seekToStart = function() {
+                var duration = getPlayerDuration();
+                if (!startAt || duration <= 0) {
+                    return false;
+                }
+                var target = (clampSeekPercent(Math.min(startAt, duration) / duration * 100) / 100) * duration;
+                $('#vt-resume-overlay').hide();
+                if (isYouTube && window.ytPlayer && window.ytPlayer.seekTo) {
+                    window.ytPlayer.seekTo(target, true);
+                } else if (video) {
+                    video.currentTime = target;
+                }
+                updateTimeUI(target, duration);
+                startAt = 0;
+                return true;
+            };
+
             // Event Listeners
+            copyTimeBtn.on('click', copyTimeLink);
             playPauseBtn.on('click', togglePlay);
             muteBtn.on('click', toggleMute);
             ccBtn.on('click', toggleCaptions);
@@ -370,6 +426,7 @@ define(['jquery'], function($) {
                     renderActiveCues();
                 });
                 video.addEventListener('loadedmetadata', function() {
+                    seekToStart();
                     updateTimeUI(video.currentTime, video.duration);
                     disableNativeTracks();
                     if (hasCustomTrack && captionsEnabled) {
@@ -382,6 +439,9 @@ define(['jquery'], function($) {
             // YouTube Event Polling
             if (isYouTube) {
                 setInterval(function() {
+                    if (startAt && window.ytPlayer && window.ytPlayer.getDuration) {
+                        seekToStart();
+                    }
                     if (window.ytPlayer && window.ytPlayer.getPlayerState) {
                         var state = window.ytPlayer.getPlayerState();
                         if (state === 1) {
@@ -397,6 +457,10 @@ define(['jquery'], function($) {
                         updateTimeUI(ct, dur);
                     }
                 }, 300);
+            }
+
+            if (video && video.readyState >= 1) {
+                seekToStart();
             }
 
             // Show/hide controls smoothly (Touch & Mouse)
