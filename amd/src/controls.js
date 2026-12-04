@@ -33,6 +33,7 @@ define(['jquery'], function($) {
             var ccBtn = $('#vt-cc-btn');
             var customCaptions = $('#vt-custom-captions');
             var fullscreenBtn = $('#vt-fullscreen-btn');
+            var pipBtn = $('#vt-pip-btn');
             var copyTimeBtn = $('#vt-copy-time-btn');
             var speedBtn = $('#vt-speed-btn');
             var theaterBtn = $('#vt-theater-btn');
@@ -462,7 +463,32 @@ define(['jquery'], function($) {
                 return true;
             };
 
+            // Picture-in-picture (HTML5 video, where the browser supports it): the video floats over other windows.
+            var pipSupported = !!(video && document.pictureInPictureEnabled && video.requestPictureInPicture &&
+                !video.disablePictureInPicture);
+            var togglePictureInPicture = function() {
+                if (!pipSupported) {
+                    return;
+                }
+                if (document.pictureInPictureElement) {
+                    document.exitPictureInPicture();
+                } else {
+                    video.requestPictureInPicture().catch(function() {
+                        // Not allowed right now (e.g. metadata not loaded yet): nothing to do.
+                    });
+                }
+            };
+
             // Event Listeners
+            if (pipSupported) {
+                pipBtn.prop('hidden', false).on('click', togglePictureInPicture);
+                video.addEventListener('enterpictureinpicture', function() {
+                    pipBtn.addClass('vt-pip-active');
+                });
+                video.addEventListener('leavepictureinpicture', function() {
+                    pipBtn.removeClass('vt-pip-active');
+                });
+            }
             copyTimeBtn.on('click', copyTimeLink);
             skipBackBtn.on('click', function() {
                 skipBy(-SKIP_SECONDS);

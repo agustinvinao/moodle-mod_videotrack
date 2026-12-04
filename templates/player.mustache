@@ -301,6 +301,11 @@
                     <button class="vt-ctrl-btn vt-copy-time-btn" id="vt-copy-time-btn" title="Copy link to this moment" aria-label="Copy link to this moment" data-activity-name="{{activityname}}">
                         <i class="fa fa-link"></i>
                     </button>
+                    {{^isyoutube}}
+                    <button class="vt-ctrl-btn vt-pip-btn" id="vt-pip-btn" title="Picture-in-picture" aria-label="Picture-in-picture" hidden>
+                        <i class="fa fa-clone"></i>
+                    </button>
+                    {{/isyoutube}}
                     <button class="vt-ctrl-btn vt-theater-btn" id="vt-theater-btn" title="Theater mode" aria-label="Theater mode">
                         <i class="fa fa-film"></i>
                     </button>
