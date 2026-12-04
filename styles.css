@@ -654,6 +654,16 @@ video::cue {
     color: var(--vt-accent, #4db8ff);
 }
 
+.vt-ctrl-btn.vt-speed-btn {
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 44px;
+}
+
+.vt-ctrl-btn.vt-speed-btn.vt-speed-active {
+    color: var(--vt-accent, #38bdf8);
+}
+
 .vt-ctrl-btn.vt-cc-active {
     color: var(--vt-accent, #38bdf8);
     border-bottom: 2px solid var(--vt-accent, #38bdf8);

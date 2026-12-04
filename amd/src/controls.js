@@ -30,6 +30,7 @@ define(['jquery'], function($) {
             var ccBtn = $('#vt-cc-btn');
             var customCaptions = $('#vt-custom-captions');
             var fullscreenBtn = $('#vt-fullscreen-btn');
+            var speedBtn = $('#vt-speed-btn');
             var seekSlider = $('#vt-seek-slider');
             var timeDisplay = $('#vt-time-display');
             var wrapper = $('.vt-player-wrapper')[0];
@@ -229,6 +230,38 @@ define(['jquery'], function($) {
                 renderActiveCues();
             };
 
+            // Playback speed: cycles 1x → 1.25x → 1.5x → 1.75x → 2x → 1x and is remembered in this browser.
+            var SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+            var SPEED_KEY = 'mod_videotrack_playbackrate';
+            var currentSpeed = 1;
+            var readStoredSpeed = function() {
+                try {
+                    var stored = parseFloat(window.localStorage.getItem(SPEED_KEY));
+                    return SPEEDS.indexOf(stored) !== -1 ? stored : 1;
+                } catch (e) {
+                    return 1;
+                }
+            };
+            var applySpeed = function(rate) {
+                currentSpeed = rate;
+                if (isYouTube && window.ytPlayer && typeof window.ytPlayer.setPlaybackRate === 'function') {
+                    window.ytPlayer.setPlaybackRate(rate);
+                } else if (video) {
+                    video.playbackRate = rate;
+                }
+                speedBtn.text(rate + 'x');
+                speedBtn.toggleClass('vt-speed-active', rate !== 1);
+            };
+            var cycleSpeed = function() {
+                var next = SPEEDS[(SPEEDS.indexOf(currentSpeed) + 1) % SPEEDS.length];
+                applySpeed(next);
+                try {
+                    window.localStorage.setItem(SPEED_KEY, String(next));
+                } catch (e) {
+                    // Storage unavailable (private mode): the speed still applies to this page.
+                }
+            };
+
             var markFullscreenTransition = function() {
                 window.vtFullscreenTransitionUntil = Date.now() + 1200;
                 try {
@@ -307,6 +340,8 @@ define(['jquery'], function($) {
             muteBtn.on('click', toggleMute);
             ccBtn.on('click', toggleCaptions);
             fullscreenBtn.on('click', toggleFullscreen);
+            speedBtn.on('click', cycleSpeed);
+            applySpeed(readStoredSpeed());
 
             seekSlider.on('input', function() {
                 isSeeking = true;
@@ -370,6 +405,7 @@ define(['jquery'], function($) {
                     renderActiveCues();
                 });
                 video.addEventListener('loadedmetadata', function() {
+                    video.playbackRate = currentSpeed;
                     updateTimeUI(video.currentTime, video.duration);
                     disableNativeTracks();
                     if (hasCustomTrack && captionsEnabled) {
@@ -381,8 +417,13 @@ define(['jquery'], function($) {
 
             // YouTube Event Polling
             if (isYouTube) {
+                var youTubeSpeedApplied = false;
                 setInterval(function() {
                     if (window.ytPlayer && window.ytPlayer.getPlayerState) {
+                        if (!youTubeSpeedApplied && typeof window.ytPlayer.setPlaybackRate === 'function') {
+                            window.ytPlayer.setPlaybackRate(currentSpeed);
+                            youTubeSpeedApplied = true;
+                        }
                         var state = window.ytPlayer.getPlayerState();
                         if (state === 1) {
                             playPauseIcon.removeClass('fa-play').addClass('fa-pause');
