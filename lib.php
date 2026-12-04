@@ -1040,6 +1040,42 @@ function videotrack_delete_instance($id) {
 }
 
 /**
+ * Returns the content of a stored file, including files that are references to a repository.
+ *
+ * For a reference (e.g. a file linked from the "File system" repository), stored_file::get_content() only returns
+ * what Moodle synchronised into its own file pool, and some repositories (File system among them) do not copy the
+ * content of non-image files. The content is then read through the repository instead.
+ *
+ * @param stored_file $file The file.
+ * @return string The file content, or an empty string if it cannot be read.
+ */
+function videotrack_get_file_content(stored_file $file): string {
+    global $CFG;
+    if ($file->is_external_file()) {
+        require_once($CFG->dirroot . '/repository/lib.php');
+        try {
+            $repository = repository::get_repository_by_id($file->get_repository_id(), SYSCONTEXTID);
+            $result = $repository->get_file($file->get_reference());
+            $path = $result['path'] ?? '';
+            if ($path !== '' && is_readable($path)) {
+                $content = file_get_contents($path);
+                // Repositories that download to a temporary copy leave it in tempdir; never delete anything else
+                // (the File system repository returns the original file).
+                $tempdir = realpath($CFG->tempdir);
+                if ($tempdir !== false && strpos((string)realpath($path), $tempdir . DIRECTORY_SEPARATOR) === 0) {
+                    @unlink($path);
+                }
+                return $content === false ? '' : $content;
+            }
+        } catch (Exception $e) {
+            debugging('mod_videotrack: cannot read referenced file ' . $file->get_filename() . ': ' . $e->getMessage(),
+                DEBUG_DEVELOPER);
+        }
+    }
+    return $file->get_content();
+}
+
+/**
  * Converts SubRip (.srt) subtitle content into WebVTT (.vtt) format on the fly.
  *
  * @param string $srtcontent Raw SRT file content.
@@ -1174,7 +1210,7 @@ function mod_videotrack_pluginfile($course, $cm, $context, $filearea, $args, $fo
     }
 
     if ($filearea === 'captions' && strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'srt') {
-        $vttcontent = videotrack_convert_srt_to_vtt($file->get_content());
+        $vttcontent = videotrack_convert_srt_to_vtt(videotrack_get_file_content($file));
         send_file($vttcontent, pathinfo($filename, PATHINFO_FILENAME) . '.vtt', 0, 0, true, false, 'text/vtt; charset=utf-8');
         return true;
     }
