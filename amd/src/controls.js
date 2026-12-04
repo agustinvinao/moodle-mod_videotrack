@@ -27,6 +27,7 @@ define(['jquery'], function($) {
             var playPauseIcon = playPauseBtn.find('i');
             var muteBtn = $('#vt-mute-btn');
             var muteIcon = muteBtn.find('i');
+            var volumeSlider = $('#vt-volume-slider');
             var ccBtn = $('#vt-cc-btn');
             var customCaptions = $('#vt-custom-captions');
             var fullscreenBtn = $('#vt-fullscreen-btn');
@@ -201,21 +202,50 @@ define(['jquery'], function($) {
             };
 
             var toggleMute = function() {
+                var level = Number(volumeSlider.val());
                 if (isYouTube && window.ytPlayer) {
                     if (window.ytPlayer.isMuted()) {
                         window.ytPlayer.unMute();
-                        muteIcon.removeClass('fa-volume-off').addClass('fa-volume-up');
+                        setMuteIcon(level, false);
                     } else {
                         window.ytPlayer.mute();
-                        muteIcon.removeClass('fa-volume-up').addClass('fa-volume-off');
+                        setMuteIcon(level, true);
                     }
                 } else if (video) {
                     video.muted = !video.muted;
-                    if (video.muted) {
-                        muteIcon.removeClass('fa-volume-up').addClass('fa-volume-off');
-                    } else {
-                        muteIcon.removeClass('fa-volume-off').addClass('fa-volume-up');
+                    setMuteIcon(level, video.muted);
+                }
+            };
+
+            // Volume slider (0–1), remembered in this browser. Mute keeps the level; moving the slider unmutes.
+            var VOLUME_KEY = 'mod_videotrack_volume';
+            var setMuteIcon = function(level, muted) {
+                muteIcon.removeClass('fa-volume-up fa-volume-down fa-volume-off');
+                muteIcon.addClass(muted || level === 0 ? 'fa-volume-off' : (level < 0.5 ? 'fa-volume-down' : 'fa-volume-up'));
+            };
+            var applyVolume = function(level) {
+                level = Math.max(0, Math.min(1, Number(level) || 0));
+                if (isYouTube && window.ytPlayer && typeof window.ytPlayer.setVolume === 'function') {
+                    window.ytPlayer.setVolume(Math.round(level * 100));
+                    if (level > 0 && window.ytPlayer.isMuted()) {
+                        window.ytPlayer.unMute();
                     }
+                } else if (video) {
+                    video.volume = level;
+                    if (level > 0) {
+                        video.muted = false;
+                    }
+                }
+                volumeSlider.val(level);
+                volumeSlider.css('--vt-volume', (level * 100) + '%');
+                setMuteIcon(level, false);
+            };
+            var readStoredVolume = function() {
+                try {
+                    var stored = parseFloat(window.localStorage.getItem(VOLUME_KEY));
+                    return isNaN(stored) ? 1 : Math.max(0, Math.min(1, stored));
+                } catch (e) {
+                    return 1;
                 }
             };
 
@@ -305,6 +335,15 @@ define(['jquery'], function($) {
             // Event Listeners
             playPauseBtn.on('click', togglePlay);
             muteBtn.on('click', toggleMute);
+            volumeSlider.on('input', function() {
+                applyVolume($(this).val());
+                try {
+                    window.localStorage.setItem(VOLUME_KEY, String(volumeSlider.val()));
+                } catch (e) {
+                    // Storage unavailable (private mode): the level still applies to this page.
+                }
+            });
+            applyVolume(readStoredVolume());
             ccBtn.on('click', toggleCaptions);
             fullscreenBtn.on('click', toggleFullscreen);
 
