@@ -30,6 +30,7 @@ define(['jquery'], function($) {
             var ccBtn = $('#vt-cc-btn');
             var customCaptions = $('#vt-custom-captions');
             var fullscreenBtn = $('#vt-fullscreen-btn');
+            var pipBtn = $('#vt-pip-btn');
             var seekSlider = $('#vt-seek-slider');
             var timeDisplay = $('#vt-time-display');
             var wrapper = $('.vt-player-wrapper')[0];
@@ -302,7 +303,32 @@ define(['jquery'], function($) {
                 }
             };
 
+            // Picture-in-picture (HTML5 video, where the browser supports it): the video floats over other windows.
+            var pipSupported = !!(video && document.pictureInPictureEnabled && video.requestPictureInPicture &&
+                !video.disablePictureInPicture);
+            var togglePictureInPicture = function() {
+                if (!pipSupported) {
+                    return;
+                }
+                if (document.pictureInPictureElement) {
+                    document.exitPictureInPicture();
+                } else {
+                    video.requestPictureInPicture().catch(function() {
+                        // Not allowed right now (e.g. metadata not loaded yet): nothing to do.
+                    });
+                }
+            };
+
             // Event Listeners
+            if (pipSupported) {
+                pipBtn.prop('hidden', false).on('click', togglePictureInPicture);
+                video.addEventListener('enterpictureinpicture', function() {
+                    pipBtn.addClass('vt-pip-active');
+                });
+                video.addEventListener('leavepictureinpicture', function() {
+                    pipBtn.removeClass('vt-pip-active');
+                });
+            }
             playPauseBtn.on('click', togglePlay);
             muteBtn.on('click', toggleMute);
             ccBtn.on('click', toggleCaptions);

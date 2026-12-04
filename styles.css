@@ -654,6 +654,14 @@ video::cue {
     color: var(--vt-accent, #4db8ff);
 }
 
+.vt-ctrl-btn.vt-pip-btn[hidden] {
+    display: none;
+}
+
+.vt-ctrl-btn.vt-pip-btn.vt-pip-active {
+    color: var(--vt-accent, #38bdf8);
+}
+
 .vt-ctrl-btn.vt-cc-active {
     color: var(--vt-accent, #38bdf8);
     border-bottom: 2px solid var(--vt-accent, #38bdf8);

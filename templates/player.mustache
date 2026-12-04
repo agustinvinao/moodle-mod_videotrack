@@ -288,6 +288,11 @@
                     </button>
                     {{/hascaptions}}
                     {{/isyoutube}}
+                    {{^isyoutube}}
+                    <button class="vt-ctrl-btn vt-pip-btn" id="vt-pip-btn" title="Picture-in-picture" aria-label="Picture-in-picture" hidden>
+                        <i class="fa fa-clone"></i>
+                    </button>
+                    {{/isyoutube}}
                     <button class="vt-ctrl-btn vt-fullscreen-btn" id="vt-fullscreen-btn" title="Fullscreen">
                         <i class="fa fa-expand"></i>
                     </button>
