@@ -25,6 +25,8 @@ define(['jquery'], function($) {
         init: function(isYouTube) {
             var playPauseBtn = $('#vt-play-pause-btn');
             var playPauseIcon = playPauseBtn.find('i');
+            var skipBackBtn = $('#vt-skip-back-btn');
+            var skipForwardBtn = $('#vt-skip-forward-btn');
             var muteBtn = $('#vt-mute-btn');
             var muteIcon = muteBtn.find('i');
             var ccBtn = $('#vt-cc-btn');
@@ -302,7 +304,34 @@ define(['jquery'], function($) {
                 }
             };
 
+            // Skip back/forward 15 seconds. Forward never goes past what the activity allows to be reached
+            // (same limit as the seek bar), so it cannot be used to skip unwatched parts when that is restricted.
+            var SKIP_SECONDS = 15;
+            var skipBy = function(delta) {
+                var duration = getPlayerDuration();
+                if (duration <= 0) {
+                    return;
+                }
+                var current = (isYouTube && window.ytPlayer && window.ytPlayer.getCurrentTime) ?
+                    (Number(window.ytPlayer.getCurrentTime()) || 0) : (video ? video.currentTime : 0);
+                var targetPercent = clampSeekPercent(Math.max(0, Math.min(duration, current + delta)) / duration * 100);
+                var target = (targetPercent / 100) * duration;
+                if (isYouTube && window.ytPlayer && window.ytPlayer.seekTo) {
+                    window.ytPlayer.seekTo(target, true);
+                } else if (video) {
+                    video.currentTime = target;
+                    renderActiveCues();
+                }
+                updateTimeUI(target, duration);
+            };
+
             // Event Listeners
+            skipBackBtn.on('click', function() {
+                skipBy(-SKIP_SECONDS);
+            });
+            skipForwardBtn.on('click', function() {
+                skipBy(SKIP_SECONDS);
+            });
             playPauseBtn.on('click', togglePlay);
             muteBtn.on('click', toggleMute);
             ccBtn.on('click', toggleCaptions);

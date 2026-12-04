@@ -654,6 +654,21 @@ video::cue {
     color: var(--vt-accent, #4db8ff);
 }
 
+.vt-ctrl-btn.vt-skip-btn {
+    position: relative;
+    font-size: 16px;
+}
+
+.vt-skip-label {
+    position: absolute;
+    font-size: 8px;
+    font-weight: 700;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -40%);
+    pointer-events: none;
+}
+
 .vt-ctrl-btn.vt-cc-active {
     color: var(--vt-accent, #38bdf8);
     border-bottom: 2px solid var(--vt-accent, #38bdf8);
