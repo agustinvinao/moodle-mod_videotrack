@@ -812,6 +812,51 @@ video::cue {
     border-bottom-right-radius: 0;
 }
 
+/* Theater mode: player over a dark backdrop, as large as fits in the browser tab at 16:9 */
+.vt-theater-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 1055;
+}
+
+body.vt-theater-open {
+    overflow: hidden;
+}
+
+.vt-player-wrapper.vt-is-theater {
+    --vt-h5-h: 100%;
+    --vt-h5-maxh: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(calc(100vw - 32px), calc((100vh - 32px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    z-index: 1060;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vt-player-wrapper.vt-is-theater .vt-video-container {
+    height: 100%;
+    width: 100%;
+    padding-bottom: 0;
+}
+
+.vt-player-wrapper.vt-is-theater #videotrack-player,
+.vt-player-wrapper.vt-is-theater #youtube-player {
+    height: 100%;
+    width: 100%;
+    max-height: none;
+    object-fit: contain;
+}
+
+.vt-ctrl-btn.vt-theater-btn.vt-theater-active {
+    color: var(--vt-accent, #38bdf8);
+}
+
 /* Course Page Display Mode 1 (Card + Modal Popup) & Mode 2 (Inline Embedded Player) */
 #page-mod-videotrack-view.pagelayout-embedded,
 #page-mod-videotrack-view.pagelayout-embedded #page,
