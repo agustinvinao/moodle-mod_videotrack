@@ -30,6 +30,7 @@ define(['jquery'], function($) {
             var ccBtn = $('#vt-cc-btn');
             var customCaptions = $('#vt-custom-captions');
             var fullscreenBtn = $('#vt-fullscreen-btn');
+            var theaterBtn = $('#vt-theater-btn');
             var seekSlider = $('#vt-seek-slider');
             var timeDisplay = $('#vt-time-display');
             var wrapper = $('.vt-player-wrapper')[0];
@@ -263,6 +264,24 @@ define(['jquery'], function($) {
                 }
             };
 
+            // Theater mode: the player takes the whole browser tab (16:9, as large as fits) over a dark backdrop,
+            // without the browser's fullscreen. Exit with the same button, Esc or a click on the backdrop.
+            var theaterBackdrop = null;
+            var setTheater = function(on) {
+                $(wrapper).toggleClass('vt-is-theater', on);
+                $('body').toggleClass('vt-theater-open', on);
+                theaterBtn.toggleClass('vt-theater-active', on);
+                if (on && !theaterBackdrop) {
+                    theaterBackdrop = $('<div class="vt-theater-backdrop"></div>').appendTo('body');
+                    theaterBackdrop.on('click', function() {
+                        setTheater(false);
+                    });
+                } else if (!on && theaterBackdrop) {
+                    theaterBackdrop.remove();
+                    theaterBackdrop = null;
+                }
+            };
+
             var getPlayerDuration = function() {
                 if (isYouTube && window.ytPlayer && typeof window.ytPlayer.getDuration === 'function') {
                     return Number(window.ytPlayer.getDuration()) || 0;
@@ -307,6 +326,15 @@ define(['jquery'], function($) {
             muteBtn.on('click', toggleMute);
             ccBtn.on('click', toggleCaptions);
             fullscreenBtn.on('click', toggleFullscreen);
+            theaterBtn.on('click', function() {
+                setTheater(!$(wrapper).hasClass('vt-is-theater'));
+            });
+            $(document).on('keydown', function(e) {
+                if (e.key === 'Escape' && $(wrapper).hasClass('vt-is-theater') &&
+                        !document.fullscreenElement && !document.webkitFullscreenElement) {
+                    setTheater(false);
+                }
+            });
 
             seekSlider.on('input', function() {
                 isSeeking = true;
