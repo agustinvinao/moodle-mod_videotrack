@@ -118,7 +118,7 @@ $transcriptiontext = '';
 $transcriptionfiles = $fs->get_area_files($context->id, 'mod_videotrack', 'transcription', 0, 'sortorder', false);
 foreach ($transcriptionfiles as $tf) {
     if (!$tf->is_directory()) {
-        $transcriptiontext = videotrack_prepare_transcription_text($tf->get_content());
+        $transcriptiontext = videotrack_prepare_transcription_text(videotrack_get_file_content($tf));
         break;
     }
 }
