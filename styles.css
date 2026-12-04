@@ -662,6 +662,7 @@ video::cue {
 
 .vt-ctrl-btn.vt-speed-btn.vt-speed-active {
     color: var(--vt-accent, #38bdf8);
+}
 
 .vt-volume-group {
     display: flex;
